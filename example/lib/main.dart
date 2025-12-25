@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
-
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_time_picker_spinner/flutter_time_picker_spinner.dart';
 
-void main() => runApp(MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Initialize locale data for Arabic (Saudi Arabia) to avoid Intl errors
+  await initializeDateFormatting('ar_SA', null);
+  runApp(MyApp());
+}
 
 class MyApp extends StatelessWidget {
   // This widget is the root of your application.
@@ -28,7 +33,7 @@ class MyApp extends StatelessWidget {
 }
 
 class MyHomePage extends StatefulWidget {
-  MyHomePage({Key key, this.title}) : super(key: key);
+  MyHomePage({Key? key, required this.title}) : super(key: key);
 
   // This widget is the home page of your application. It is stateful, meaning
   // that it has a State object (defined below) that contains fields that affect
@@ -111,6 +116,10 @@ class _MyHomePageState extends State<MyHomePage> {
     return new TimePickerSpinner(
       spacing: 40,
       minutesInterval: 15,
+      is24HourMode: false,
+      locale: Locale('ar','SA'),
+      amText: 'صباحا',
+      pmText: 'مساء',
       onTimeChange: (time) {
         setState(() {
           _dateTime = time;

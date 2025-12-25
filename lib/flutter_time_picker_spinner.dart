@@ -1,7 +1,12 @@
 library time_picker_spinner;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide TextDirection;
+import 'package:flutter/material.dart' as material show TextDirection;
 import 'dart:math';
+import 'package:intl/intl.dart' as intl;
+
+import 'package:intl/intl.dart';
+
 
 class ItemScrollPhysics extends ScrollPhysics {
   /// Creates physics for snapping to item.
@@ -79,6 +84,9 @@ class TimePickerSpinner extends StatefulWidget {
   final double? spacing;
   final bool isForce2Digits;
   final TimePickerCallback? onTimeChange;
+  final Locale? locale;
+  final String? amText;
+  final String? pmText;
 
   TimePickerSpinner(
       {Key? key,
@@ -94,7 +102,10 @@ class TimePickerSpinner extends StatefulWidget {
       this.alignment,
       this.spacing,
       this.isForce2Digits = false,
-      this.onTimeChange})
+      this.locale,
+      this.onTimeChange,
+      this.amText,
+      this.pmText})
       : super(key: key);
 
   @override
@@ -118,11 +129,11 @@ class _TimePickerSpinnerState extends State<TimePickerSpinner> {
 
   /// default settings
   TextStyle defaultHighlightTextStyle =
-      TextStyle(fontSize: 32, color: Colors.black);
+      TextStyle(fontSize: 25, color: Colors.black);
   TextStyle defaultNormalTextStyle =
-      TextStyle(fontSize: 32, color: Colors.black54);
+      TextStyle(fontSize: 25, color: Colors.black54);
   double defaultItemHeight = 60;
-  double defaultItemWidth = 45;
+  double defaultItemWidth = 60;
   double defaultSpacing = 20;
   AlignmentGeometry defaultAlignment = Alignment.centerRight;
 
@@ -224,6 +235,37 @@ class _TimePickerSpinnerState extends State<TimePickerSpinner> {
   }
 
   @override
+  void didUpdateWidget(TimePickerSpinner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.time != oldWidget.time) {
+      var time = widget.time ?? DateTime.now();
+      currentTime = time;
+
+      currentSelectedHourIndex =
+          (currentTime!.hour % (widget.is24HourMode ? 24 : 12)) +
+              _getHourCount();
+      hourController
+          .jumpTo((currentSelectedHourIndex - 1) * _getItemHeight()!);
+
+      currentSelectedMinuteIndex =
+          (currentTime!.minute / widget.minutesInterval).floor() +
+              (isLoop(_getMinuteCount()) ? _getMinuteCount() : 1);
+      minuteController
+          .jumpTo((currentSelectedMinuteIndex - 1) * _getItemHeight()!);
+
+      currentSelectedSecondIndex =
+          (currentTime!.second / widget.secondsInterval).floor() +
+              (isLoop(_getSecondCount()) ? _getSecondCount() : 1);
+      secondController
+          .jumpTo((currentSelectedSecondIndex - 1) * _getItemHeight()!);
+
+      currentSelectedAPIndex = currentTime!.hour >= 12 ? 2 : 1;
+      apController
+          .jumpTo((currentSelectedAPIndex - 1) * _getItemHeight()!);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     // print(minuteController.offset);
     List<Widget> contents = [
@@ -291,10 +333,17 @@ class _TimePickerSpinnerState extends State<TimePickerSpinner> {
       ));
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: contents,
+    return Directionality(
+      textDirection: widget.locale != null
+          ? (intl.Bidi.isRtlLanguage(widget.locale!.languageCode)
+              ? material.TextDirection.rtl
+              : material.TextDirection.ltr)
+          : material.TextDirection.ltr,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: contents,
+      ),
     );
   }
 
@@ -363,8 +412,19 @@ class _TimePickerSpinnerState extends State<TimePickerSpinner> {
               text == '0') {
             text = '12';
           }
-          if (widget.isForce2Digits && text != '') {
-            text = text.padLeft(2, '0');
+          if (widget.locale != null) {
+            if (text != '') {
+              int value = int.parse(text);
+              if (widget.isForce2Digits) {
+                text = NumberFormat("00", widget.locale!.toString()).format(value);
+              } else {
+                text = NumberFormat(null, widget.locale!.toString()).format(value);
+              }
+            }
+          } else {
+            if (widget.isForce2Digits && text != '') {
+              text = text.padLeft(2, '0');
+            }
           }
           return Container(
             height: _getItemHeight(),
@@ -420,6 +480,19 @@ class _TimePickerSpinnerState extends State<TimePickerSpinner> {
       child: ListView.builder(
         itemBuilder: (context, index) {
           String text = index == 1 ? 'AM' : (index == 2 ? 'PM' : '');
+          if (index == 1 && widget.amText != null) {
+            text = widget.amText!;
+          } else if (index == 2 && widget.pmText != null) {
+            text = widget.pmText!;
+          } else if (widget.locale != null && text != '') {
+            if (index == 1) {
+              text = DateFormat('a', widget.locale!.toString())
+                  .format(DateTime(2022, 1, 1, 10));
+            } else if (index == 2) {
+              text = DateFormat('a', widget.locale!.toString())
+                  .format(DateTime(2022, 1, 1, 22));
+            }
+          }
           return Container(
             height: _getItemHeight(),
             alignment: Alignment.center,
