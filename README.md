@@ -35,10 +35,13 @@ samples, guidance on mobile development, and a full API reference.
 | highlightedTextStyle    | TextStyle       | false                                                                                                             |
 | normalTextStyle         | TextStyle       | false                                                                                                             |
 | itemHeight              | double          | 60.0                                                                                                              |
-| itemWidth               | double          | 45.0                                                                                                              |
+| itemWidth               | double          | 60.0                                                                                                              |
 | spacing                 | double          | 20.0                                                                                                              |
 | alignment               | AlignmentGeometry | Alignment.centerRight                                                                                           |
 | isForce2Digits          | bool            | false                                                                                                             |
+| locale                  | Locale          | null                                                                                                              |
+| amText                  | String          | 'AM' or localized                                                                                                 |
+| pmText                  | String          | 'PM' or localized                                                                                                 |
 | onTimeChange            | TimePickerCallback |                                                                                                                |
 
 ## Usage
@@ -59,6 +62,7 @@ Widget widget() {
     spacing: 50,
     itemHeight: 80,
     isForce2Digits: true,
+    locale: Locale('ar', 'SA'),
     onTimeChange: (time) {
       setState(() {
         _dateTime = time;
